@@ -101,6 +101,16 @@ internal sealed class TrayAttention : IDisposable
     private static readonly UIntPtr TimerId = new UIntPtr(1);
     private static readonly IntPtr InvalidHandle = new IntPtr(-1);
 
+    internal static string CategoryText(int mask)
+    {
+        string text = (mask & 1) != 0 ? "收到审批请求" : "";
+        if ((mask & 2) != 0)
+            text += (text.Length == 0 ? "" : "、") + "收到提问";
+        if ((mask & 4) != 0)
+            text += (text.Length == 0 ? "" : "、") + "任务已结束";
+        return text;
+    }
+
     // Physical pixels under the tray thread's per-monitor DPI awareness.
     internal static Rectangle PopupBounds(Rectangle workArea, uint dpi)
     {
@@ -956,13 +966,13 @@ internal sealed class TrayAttention : IDisposable
 
         private static IntPtr DrawIcon(int width, int height, IconFrame frame)
         {
-            bool dim = frame == IconFrame.Dim;
+            bool bright = frame == IconFrame.Bright, dim = frame == IconFrame.Dim;
             Color backing = Color.FromArgb(18, 37, 63);
             using (Bitmap bitmap = new Bitmap(width, height, PixelFormat.Format32bppArgb))
             using (Graphics graphics = Graphics.FromImage(bitmap))
-            using (Brush body = new SolidBrush(dim ? Color.FromArgb(12, 25, 42) : backing))
-            using (Pen rim = new Pen(dim ? Color.FromArgb(49, 103, 120) : Color.FromArgb(96, 202, 235), 1.2f))
-            using (Pen mark = new Pen(dim ? Color.FromArgb(139, 148, 161) : Color.White, 1.3f))
+            using (Brush body = new SolidBrush(bright ? Color.FromArgb(255, 225, 68) : backing))
+            using (Pen rim = new Pen(bright ? Color.FromArgb(164, 111, 14) : Color.FromArgb(96, 202, 235), 1.2f))
+            using (Pen mark = new Pen(bright ? backing : dim ? Color.FromArgb(174, 209, 232) : Color.White, 1.3f))
             {
                 graphics.SmoothingMode = SmoothingMode.AntiAlias;
                 graphics.ScaleTransform(width / 16f, height / 16f);
