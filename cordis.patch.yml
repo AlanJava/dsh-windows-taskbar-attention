@@ -1,0 +1,13 @@
+- insert:
+    - id: dsh-windows-taskbar-attention
+      name: dsh-windows-taskbar-attention
+      config:
+        enabled: true
+        taskbarFlash: true
+        trayBadge: true
+        trayBlink: true
+        confirmation: true
+        question: true
+        taskEnd: true
+        interactionDelayMs: 1200
+        desktopExePath: 'D:/alan_software/dsh/DeepSeek Harness.exe'
