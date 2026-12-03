@@ -1,6 +1,6 @@
 {
   "name": "dsh-windows-taskbar-attention",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "Windows DSH Desktop taskbar flash, persistent tray blink, and four-second summary cards",
   "type": "module",
   "main": "index.js",

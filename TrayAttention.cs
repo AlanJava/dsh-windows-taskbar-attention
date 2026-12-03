@@ -120,8 +120,8 @@ internal sealed class TrayAttention : IDisposable
         int margin = (int)Math.Round(12 * scale);
         int insetX = Math.Min(margin, (workArea.Width - 1) / 2);
         int insetY = Math.Min(margin, (workArea.Height - 1) / 2);
-        int width = Math.Min((int)Math.Round(340 * scale), workArea.Width - 2 * insetX);
-        int height = Math.Min((int)Math.Round(80 * scale), workArea.Height - 2 * insetY);
+        int width = Math.Min((int)Math.Round(252 * scale), workArea.Width - 2 * insetX);
+        int height = Math.Min((int)Math.Round(54 * scale), workArea.Height - 2 * insetY);
         return new Rectangle(workArea.Right - insetX - width, workArea.Bottom - insetY - height, width, height);
     }
 
@@ -428,13 +428,6 @@ internal sealed class TrayAttention : IDisposable
                 base.WndProc(ref message);
         }
 
-        protected override void OnHandleCreated(EventArgs e)
-        {
-            base.OnHandleCreated(e);
-            if (!SetLayeredWindowAttributes(Handle, 0, 255, LWA_ALPHA))
-                throw new InvalidOperationException("Could not create a click-through notice window.");
-        }
-
         internal bool Place(IntPtr shellWindow, int mask, bool allowShow)
         {
             if (!Visible && !allowShow)
@@ -455,6 +448,8 @@ internal sealed class TrayAttention : IDisposable
             if (bounds.IsEmpty || bounds.Width < 2 || bounds.Height < 2)
                 return false;
 
+            if (!Visible && !SetLayeredWindowAttributes(Handle, 0, 255, LWA_ALPHA))
+                return false; // Do not show without an initialized layered window.
             if ((!Visible || bounds != Bounds) && !SetWindowPos(Handle, Topmost, bounds.X, bounds.Y,
                 bounds.Width, bounds.Height, SWP_NOACTIVATE | SWP_NOOWNERZORDER))
                 return false;
@@ -478,22 +473,26 @@ internal sealed class TrayAttention : IDisposable
                 float scale = drawingDpi == 0 ? 1 : drawingDpi / 96f;
                 float width = ClientSize.Width / scale, height = ClientSize.Height / scale;
                 Graphics graphics = e.Graphics;
-                graphics.Clear(Color.FromArgb(18, 37, 63));
+                graphics.Clear(Color.FromArgb(36, 36, 36));
                 graphics.ScaleTransform(scale, scale);
-                using (Pen rim = new Pen(Color.FromArgb(96, 202, 235)))
-                using (Brush accent = new SolidBrush(Color.FromArgb(255, 95, 105)))
-                using (Font title = new Font(SystemFonts.MessageBoxFont.FontFamily, 15, FontStyle.Bold, GraphicsUnit.Pixel))
-                using (Font message = new Font(SystemFonts.MessageBoxFont.FontFamily, 14, FontStyle.Regular, GraphicsUnit.Pixel))
-                using (StringFormat wrap = new StringFormat { Trimming = StringTrimming.EllipsisCharacter })
+                using (Pen rim = new Pen(Color.FromArgb(80, 80, 80)))
+                using (Font systemFont = SystemFonts.MessageBoxFont)
+                using (FontFamily fontFamily = systemFont.FontFamily)
+                using (Font title = new Font(fontFamily, 14, FontStyle.Bold, GraphicsUnit.Pixel))
+                using (Font message = new Font(fontFamily, 13, FontStyle.Regular, GraphicsUnit.Pixel))
+                using (StringFormat textFormat = new StringFormat(StringFormatFlags.NoWrap)
+                    { Trimming = StringTrimming.EllipsisCharacter })
                 {
+                    const float inset = 10, titleTop = 6, messageTop = 25, bottomInset = 5;
                     if (width >= 2 && height >= 2)
                         graphics.DrawRectangle(rim, 0.5f, 0.5f, width - 1, height - 1);
-                    if (width <= 42 || height <= 39)
+                    float textWidth = width - 2 * inset;
+                    if (textWidth <= 0 || height <= messageTop + bottomInset)
                         return;
-                    graphics.FillEllipse(accent, 14, 17, 8, 8);
-                    graphics.DrawString("DSH 提醒", title, Brushes.White, 28, 11);
+                    graphics.DrawString("DSH 提醒", title, Brushes.White,
+                        new RectangleF(inset, titleTop, textWidth, messageTop - titleTop), textFormat);
                     graphics.DrawString(categoryText, message, Brushes.White,
-                        new RectangleF(14, 32, width - 28, height - 38), wrap);
+                        new RectangleF(inset, messageTop, textWidth, height - messageTop - bottomInset), textFormat);
                 }
             }
             catch (Exception)
@@ -649,6 +648,12 @@ internal sealed class TrayAttention : IDisposable
                     ClearPopup();
 
                 popup.Accept(now, mask);
+                popup.Expire(unchecked((uint)Environment.TickCount));
+                if (popup.Mask == 0)
+                {
+                    ClearPopup();
+                    return;
+                }
                 noticeShell = shell;
                 noticeShellPid = shellPid;
                 if (notice == null)
@@ -858,6 +863,7 @@ internal sealed class TrayAttention : IDisposable
 
         private void Remove()
         {
+            ClearPopup();
             if (registered)
             {
                 if (!FindShell())
